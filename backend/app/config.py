@@ -1,0 +1,14 @@
+from pathlib import Path
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+RAIZ = Path(__file__).resolve().parents[2]
+
+class Settings(BaseSettings):
+    supabase_url: str
+    supabase_publishable_key: str
+    supabase_secret_key: str
+    gemini_api_key: str
+
+    model_config = SettingsConfigDict(env_file=RAIZ / ".env", extra="ignore")
+
+settings = Settings()
