@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.supabase_client import supabase
+from app.rutas import registro
 
 app = FastAPI(title="Domina Leguis API")
 
@@ -15,3 +16,5 @@ app.add_middleware(
 def salud():
     resp = supabase.table("horarios").select("id", count="exact").execute()
     return {"estado": "ok", "horarios": resp.count}
+
+app.include_router(registro.router)

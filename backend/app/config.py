@@ -8,6 +8,7 @@ class Settings(BaseSettings):
     supabase_publishable_key: str
     supabase_secret_key: str
     gemini_api_key: str
+    reniec_api_token: str
 
     model_config = SettingsConfigDict(env_file=RAIZ / ".env", extra="ignore")
 
