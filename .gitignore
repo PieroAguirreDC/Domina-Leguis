@@ -1,0 +1,27 @@
+# Claves y variables de entorno (NUNCA subir)
+.env
+.env.*
+!.env.example
+
+# Frontend (Next.js / Node)
+node_modules/
+.next/
+out/
+build/
+.vercel/
+
+# Backend (Python / FastAPI)
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# Sistema y editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+
+# Logs
+*.log
