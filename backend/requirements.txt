@@ -35,6 +35,7 @@ langgraph-checkpoint==4.3.0
 langgraph-prebuilt==1.1.1
 langgraph-sdk==0.4.8
 langsmith==0.14.11
+mercadopago==3.6.0
 multidict==7.0.0
 opentelemetry-api==1.45.0
 orjson==3.13.0

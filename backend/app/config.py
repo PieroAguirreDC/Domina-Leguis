@@ -11,6 +11,9 @@ class Settings(BaseSettings):
     gemini_api_key: str
     gemini_modelo: str = "gemini-3.6-flash"
     precio_cita: float = 80.00
+    mp_access_token: str = ""
+    backend_url_publica: str = "http://localhost:8000"
+    frontend_url: str = "http://localhost:3000"
     reniec_api_token: str
 
     model_config = SettingsConfigDict(env_file=RAIZ / ".env", extra="ignore")

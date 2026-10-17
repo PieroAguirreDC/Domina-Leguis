@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.supabase_client import supabase
-from app.rutas import registro, admin, chat, citas
+from app.rutas import registro, admin, chat, citas, pagos
 
 
 app = FastAPI(title="Domina Leguis API")
@@ -18,6 +18,7 @@ app.include_router(registro.router)
 app.include_router(admin.router)
 app.include_router(chat.router)
 app.include_router(citas.router)
+app.include_router(pagos.router)
 
 
 
