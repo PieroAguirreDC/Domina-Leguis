@@ -12,3 +12,15 @@ def usuario_actual(cred: HTTPAuthorizationCredentials = Depends(bearer)):
     if resp is None or resp.user is None:
         raise HTTPException(401, "Sesión inválida o vencida")
     return resp.user
+
+def admin_actual(usuario=Depends(usuario_actual)):
+    perfil = (
+        supabase.table("perfiles")
+        .select("rol")
+        .eq("id", usuario.id)
+        .single()
+        .execute()
+    )
+    if perfil.data["rol"] != "admin":
+        raise HTTPException(status_code=403, detail="Solo el administrador puede hacer esto")
+    return usuario
