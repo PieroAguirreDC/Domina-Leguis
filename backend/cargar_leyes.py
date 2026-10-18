@@ -29,7 +29,7 @@ def embeber(textos: list[str]) -> list[list[float]]:
             return embeddings.embed_documents(textos, task_type="RETRIEVAL_DOCUMENT")
         except Exception as e:
             print(f"   Gemini rechazó el lote ({e}). Reintento en 30 s...")
-            time.sleep(30)
+            time.sleep(60)
     raise RuntimeError("No se pudo generar embeddings después de 3 intentos")
 
 
@@ -69,6 +69,6 @@ for rama in RAMAS:
                 for (pagina, texto), vector in zip(lote, vectores)
             ]).execute()
             print(f"   {min(i + LOTE, len(fragmentos))}/{len(fragmentos)}")
-            time.sleep(1)
+            time.sleep(35)
 
 print("Listo.")

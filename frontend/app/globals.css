@@ -1,0 +1,39 @@
+@import "tailwindcss";
+
+/* Colores y fuentes del sistema de diseño Domina Leguis */
+@theme inline {
+  --color-surface: #FBF6E9;
+  --color-raised: #FFFFFF;
+  --color-navy: #0F1B33;
+  --color-on-navy: #F3E6C4;
+  --color-gold: #C9A45C;
+  --color-gold-ink: #7A5C22;
+  --color-cream: #F3E6C4;
+  --color-ink: #111111;
+  --color-muted: #5F6673;
+  --color-line: #E3DCC9;
+  --color-line-strong: #8C8577;
+  --color-civil: #3F6FD1;
+  --color-laboral: #C23B3B;
+  --color-contencioso: #7B4BB7;
+  --color-conciliatorio: #7EC8E3;
+  --color-success: #2F7D4F;
+  --color-warning: #8A5A00;
+  --color-info: #1F5FAF;
+  --color-danger: #A33B3B;
+  --font-serif: var(--font-cinzel), Georgia, serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+}
+
+body {
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+input:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--color-navy);
+  outline-offset: 2px;
+}
