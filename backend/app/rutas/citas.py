@@ -96,3 +96,10 @@ def mis_citas(usuario=Depends(usuario_actual)):
         .execute()
         .data
     )
+
+
+
+@router.get("/precio")
+def precio_cita():
+    """Para mostrar el precio antes de reservar."""
+    return {"precio": settings.precio_cita}

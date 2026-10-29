@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useSesion } from "@/lib/useSesion";
 import { api } from "@/lib/api";
 
@@ -106,6 +107,9 @@ export default function Chat() {
           <button onClick={nuevaConsulta} className="rounded-lg border border-on-navy/40 px-3 py-2 text-sm">
             Nueva consulta
           </button>
+            <Link href="/citas" className="rounded-lg border border-on-navy/40 px-3 py-2 text-sm">
+            Mis citas
+          </Link>
           <button onClick={salir} className="rounded-lg px-3 py-2 text-sm underline">
             Salir
           </button>
@@ -115,6 +119,14 @@ export default function Chat() {
       <div className="flex items-center gap-2 border-b border-line bg-raised px-6 py-3 text-sm">
         <span className="text-muted">Te atiende:</span>
         <span className={`rounded-full px-3 py-1 font-semibold ${actual.clase}`}>{actual.nombre}</span>
+              {consultaId && agenteActual !== "secretaria" && (
+          <Link
+            href={`/reservar?consulta=${consultaId}`}
+            className="ml-auto rounded-lg bg-gold px-4 py-2 font-semibold text-ink hover:brightness-95"
+          >
+            Agendar cita con un abogado
+          </Link>
+        )}
       </div>
 
       <main className="flex-1 overflow-y-auto px-4 py-6">

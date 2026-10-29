@@ -7,10 +7,8 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return [{ source: "/api/:ruta*", destination: "http://localhost:8000/:ruta*" }];
   },
-    experimental: {
-    proxyTimeout: 120000,
-  },
   cacheComponents: true,
+  experimental: { proxyTimeout: 120000 },
   partialPrefetching: true,
   turbopack: {
     rules: {

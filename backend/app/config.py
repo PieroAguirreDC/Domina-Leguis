@@ -11,7 +11,9 @@ class Settings(BaseSettings):
     gemini_api_key: str
     gemini_modelo: str = "gemini-3.6-flash"
     groq_api_key: str = ""
-    groq_modelo: str = "llama-3.3-70b-versatile"
+    groq_modelo: str = "openai/gpt-oss-120b"
+    anthropic_api_key: str = ""
+    claude_modelo: str = "claude-haiku-5-5"
     precio_cita: float = 80.00
     mp_access_token: str = ""
     backend_url_publica: str = "http://localhost:8000"
