@@ -21,7 +21,17 @@ export function useSesion(rolesPermitidos: Perfil["rol"][]) {
         return;
       }
       try {
-        const p = await api<Perfil>("/perfil/yo");
+        let p = await api<Perfil>("/perfil/yo");
+        // Primera vez que un cliente ingresa: guarda en su perfil el DNI que validó al registrarse
+        const dni = data.session.user.user_metadata?.dni;
+        if (p.rol === "cliente" && !p.dni_validado_en && dni) {
+          try {
+            await api("/registro/validar-dni", { method: "POST", body: JSON.stringify({ dni }) });
+            p = await api<Perfil>("/perfil/yo");
+          } catch {
+            // Si falla, se reintenta la próxima vez que ingrese
+          }
+        }
         if (!roles.split(",").includes(p.rol)) {
           router.replace(inicioPorRol(p.rol));
           return;

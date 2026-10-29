@@ -6,7 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { api, inicioPorRol, type Perfil } from "@/lib/api";
 
 // Formulario de ingreso con correo y contraseña (clientes y abogados)
-export default function FormIngreso({ textoAyuda }: { textoAyuda: string }) {
+export default function FormIngreso({ textoAyuda, onOlvide }: { textoAyuda: string; onOlvide?: () => void }) {
   const router = useRouter();
   const [correo, setCorreo] = useState("");
   const [clave, setClave] = useState("");
@@ -22,7 +22,11 @@ export default function FormIngreso({ textoAyuda }: { textoAyuda: string }) {
       password: clave,
     });
     if (errorAuth) {
-      setError("Correo o contraseña incorrectos.");
+      setError(
+        errorAuth.code === "email_not_confirmed"
+          ? "Primero confirma tu correo con el enlace que te enviamos."
+          : "Correo o contraseña incorrectos.",
+      );
       setCargando(false);
       return;
     }
@@ -62,6 +66,11 @@ export default function FormIngreso({ textoAyuda }: { textoAyuda: string }) {
           onChange={(e) => setClave(e.target.value)}
           className="h-11 rounded border border-line-strong bg-raised px-3"
         />
+        {onOlvide && (
+          <button type="button" onClick={onOlvide} className="w-fit text-sm font-semibold text-gold-ink underline">
+            ¿Olvidaste tu contraseña?
+          </button>
+        )}
       </label>
 
       {error && (
