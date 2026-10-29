@@ -4,7 +4,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
 from langgraph.types import Command
 from pydantic import BaseModel, Field
-from app.agentes.llm import llm
+from app.agentes.llm import llm, llm_estructurado
 from app.agentes.conocimiento import buscar_leyes, formatear
 from app.agentes.prompts import ESPECIALISTAS, INSTRUCCIONES_ESPECIALISTA, INSTRUCCIONES_FUENTES, SECRETARIA
 
@@ -22,7 +22,7 @@ class Decision(BaseModel):
 
 
 def secretaria(estado: Estado):
-    decision = llm.with_structured_output(Decision).invoke(
+    decision = llm_estructurado(Decision).invoke(
         [SystemMessage(SECRETARIA)] + estado["messages"]
     )
     if decision.rama:

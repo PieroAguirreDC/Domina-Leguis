@@ -1,19 +1,191 @@
 "use client";
 
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useSesion } from "@/lib/useSesion";
+import { api } from "@/lib/api";
 
-// Chat del cliente (por ahora solo comprueba la sesión)
+type Agente = "secretaria" | "civil" | "laboral" | "contencioso" | "conciliatorio";
+
+type Mensaje = {
+  de: "cliente" | "agente";
+  texto: string;
+  agente?: Agente;
+  fuentes?: string[];
+};
+
+type RespuestaChat = {
+  consulta_id: string;
+  agente: Agente;
+  respuesta: string;
+  fuentes: string[];
+};
+
+// Nombre y color de cada agente (colores del sistema de diseño)
+const AGENTES: Record<Agente, { nombre: string; clase: string }> = {
+  secretaria: { nombre: "Secretaria", clase: "bg-navy text-on-navy" },
+  civil: { nombre: "Especialista Civil", clase: "bg-civil text-white" },
+  laboral: { nombre: "Especialista Laboral", clase: "bg-laboral text-white" },
+  contencioso: { nombre: "Especialista Contencioso", clase: "bg-contencioso text-white" },
+  conciliatorio: { nombre: "Especialista Conciliatorio", clase: "bg-conciliatorio text-ink" },
+};
+
+const SALUDO: Mensaje = {
+  de: "agente",
+  agente: "secretaria",
+  texto: "Hola, soy la secretaria de Domina Leguis. Cuéntame qué te pasó y te derivo con el especialista que tu caso necesita.",
+};
+
+// Muestra **negritas** y saltos de línea de la respuesta de la IA
+function Texto({ texto }: { texto: string }) {
+  const partes = texto.split(/(\*\*[^*]+\*\*)/g);
+  return (
+    <p className="whitespace-pre-wrap">
+      {partes.map((p, i) =>
+        p.startsWith("**") && p.endsWith("**") ? <strong key={i}>{p.slice(2, -2)}</strong> : p,
+      )}
+    </p>
+  );
+}
+
 export default function Chat() {
   const { perfil, salir } = useSesion(["cliente"]);
+  const [mensajes, setMensajes] = useState<Mensaje[]>([SALUDO]);
+  const [consultaId, setConsultaId] = useState<string | null>(null);
+  const [agenteActual, setAgenteActual] = useState<Agente>("secretaria");
+  const [texto, setTexto] = useState("");
+  const [enviando, setEnviando] = useState(false);
+  const [error, setError] = useState("");
+  const finRef = useRef<HTMLDivElement>(null);
+
+  // Baja al último mensaje
+  useEffect(() => {
+    finRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [mensajes, enviando]);
+
+  async function enviar(e: FormEvent) {
+    e.preventDefault();
+    const mensaje = texto.trim();
+    if (!mensaje || enviando) return;
+
+    setError("");
+    setTexto("");
+    setMensajes((m) => [...m, { de: "cliente", texto: mensaje }]);
+    setEnviando(true);
+    try {
+      const r = await api<RespuestaChat>("/chat", {
+        method: "POST",
+        body: JSON.stringify({ consulta_id: consultaId, mensaje }),
+      });
+      setConsultaId(r.consulta_id);
+      setAgenteActual(r.agente);
+      setMensajes((m) => [...m, { de: "agente", texto: r.respuesta, agente: r.agente, fuentes: r.fuentes }]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "No pudimos enviar tu mensaje.");
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  function nuevaConsulta() {
+    setMensajes([SALUDO]);
+    setConsultaId(null);
+    setAgenteActual("secretaria");
+    setError("");
+  }
+
   if (!perfil) return <p className="p-8 text-muted">Cargando…</p>;
 
+  const actual = AGENTES[agenteActual];
+
   return (
-    <main className="flex flex-col gap-4 p-8">
-      <h1 className="font-serif text-3xl">Hola, {perfil.nombres ?? perfil.correo}</h1>
-      <p className="text-muted">Aquí irá el chat con la secretaria.</p>
-      <button onClick={salir} className="w-fit rounded-lg border border-line-strong px-4 py-2">
-        Cerrar sesión
-      </button>
-    </main>
+    <div className="flex h-screen flex-col">
+      <header className="flex items-center justify-between gap-4 bg-navy px-6 py-4 text-on-navy">
+        <p className="font-serif text-xl">Domina Leguis</p>
+        <div className="flex items-center gap-3">
+          <span className="hidden text-sm sm:inline">{perfil.nombres ?? perfil.correo}</span>
+          <button onClick={nuevaConsulta} className="rounded-lg border border-on-navy/40 px-3 py-2 text-sm">
+            Nueva consulta
+          </button>
+          <button onClick={salir} className="rounded-lg px-3 py-2 text-sm underline">
+            Salir
+          </button>
+        </div>
+      </header>
+
+      <div className="flex items-center gap-2 border-b border-line bg-raised px-6 py-3 text-sm">
+        <span className="text-muted">Te atiende:</span>
+        <span className={`rounded-full px-3 py-1 font-semibold ${actual.clase}`}>{actual.nombre}</span>
+      </div>
+
+      <main className="flex-1 overflow-y-auto px-4 py-6">
+        <div className="mx-auto flex max-w-3xl flex-col gap-4">
+          {mensajes.map((m, i) =>
+            m.de === "cliente" ? (
+              <div key={i} className="max-w-[80%] self-end rounded-lg bg-gold px-4 py-3 text-ink">
+                <Texto texto={m.texto} />
+              </div>
+            ) : (
+              <div key={i} className="flex max-w-[85%] flex-col gap-2 self-start">
+                <span className={`w-fit rounded-full px-2.5 py-0.5 text-xs font-semibold ${AGENTES[m.agente ?? "secretaria"].clase}`}>
+                  {AGENTES[m.agente ?? "secretaria"].nombre}
+                </span>
+                <div className="rounded-lg bg-cream px-4 py-3 text-ink">
+                  <Texto texto={m.texto} />
+                </div>
+                {m.fuentes && m.fuentes.length > 0 && (
+                  <div className="flex flex-col gap-1 text-xs text-muted">
+                    <span className="font-semibold">Fuentes consultadas:</span>
+                    <ul className="list-disc pl-5">
+                      {m.fuentes.map((f) => (
+                        <li key={f}>{f}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            ),
+          )}
+          {enviando && <p className="self-start text-sm text-muted">Escribiendo…</p>}
+          <div ref={finRef} />
+        </div>
+      </main>
+
+      <form onSubmit={enviar} className="border-t border-line bg-raised px-4 py-4">
+        <div className="mx-auto flex max-w-3xl flex-col gap-2">
+          {error && (
+            <p role="alert" className="text-sm text-danger">
+              {error}
+            </p>
+          )}
+          <div className="flex gap-2">
+            <label htmlFor="mensaje" className="sr-only">
+              Escribe tu mensaje
+            </label>
+            <textarea
+              id="mensaje"
+              rows={2}
+              maxLength={2000}
+              value={texto}
+              onChange={(e) => setTexto(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  e.currentTarget.form?.requestSubmit();
+                }
+              }}
+              placeholder="Escribe tu consulta… (Enter para enviar, Shift+Enter para salto de línea)"
+              className="flex-1 resize-none rounded border border-line-strong bg-raised px-3 py-2"
+            />
+            <button
+              type="submit"
+              disabled={enviando || !texto.trim()}
+              className="rounded-lg bg-gold px-5 font-semibold text-ink hover:brightness-95 disabled:opacity-50"
+            >
+              Enviar
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
   );
 }

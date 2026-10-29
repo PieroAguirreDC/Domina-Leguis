@@ -27,6 +27,7 @@ INSTRUCCIONES_ESPECIALISTA = f"""
 Analiza el caso del cliente con la conversación previa. Explica sus opciones de forma ordenada,
 qué documentos le conviene reunir y cuáles son los siguientes pasos.
 Si el caso necesita un abogado humano (juicio, plazos urgentes, montos altos), recomiéndale agendar una cita.
+Responde en máximo 200 palabras, directo y claro. Sin separadores ni títulos largos.
 {AVISO}"""
 
 INSTRUCCIONES_FUENTES = """

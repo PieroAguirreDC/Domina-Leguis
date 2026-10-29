@@ -10,6 +10,8 @@ class Settings(BaseSettings):
     supabase_secret_key: str
     gemini_api_key: str
     gemini_modelo: str = "gemini-3.6-flash"
+    groq_api_key: str = ""
+    groq_modelo: str = "llama-3.3-70b-versatile"
     precio_cita: float = 80.00
     mp_access_token: str = ""
     backend_url_publica: str = "http://localhost:8000"
