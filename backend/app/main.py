@@ -9,6 +9,7 @@ app = FastAPI(title="Domina Leguis API")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[settings.frontend_url, "http://localhost:3000"],
+    allow_origin_regex=r"https://domina-leguis(-[a-z0-9]+-piero-14ac)?\.vercel\.app",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
