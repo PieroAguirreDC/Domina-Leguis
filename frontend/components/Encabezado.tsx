@@ -4,7 +4,9 @@ import Link from "next/link";
 export default function Encabezado({ nombre, onSalir }: { nombre: string; onSalir: () => void }) {
   return (
     <header className="flex items-center justify-between gap-4 bg-navy px-6 py-4 text-on-navy">
-      <Link href="/chat" className="font-serif text-xl">
+            <Link href="/chat" className="flex items-center gap-2 font-serif text-xl">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/escudo.png" alt="" width={36} height={36} className="rounded" />
         Domina Leguis
       </Link>
       <nav className="flex items-center gap-3 text-sm">

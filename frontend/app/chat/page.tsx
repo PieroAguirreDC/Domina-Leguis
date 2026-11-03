@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useSesion } from "@/lib/useSesion";
 import { api } from "@/lib/api";
 
-type Agente = "secretaria" | "civil" | "laboral" | "contencioso" | "conciliatorio";
+import Buho, { type Agente } from "@/components/Buho";
 
 type Mensaje = {
   de: "cliente" | "agente";
@@ -101,7 +101,11 @@ export default function Chat() {
   return (
     <div className="flex h-screen flex-col">
       <header className="flex items-center justify-between gap-4 bg-navy px-6 py-4 text-on-navy">
-        <p className="font-serif text-xl">Domina Leguis</p>
+        <p className="flex items-center gap-2 font-serif text-xl">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/escudo.png" alt="" width={36} height={36} className="rounded" />
+          Domina Leguis
+        </p>
         <div className="flex items-center gap-3">
           <span className="hidden text-sm sm:inline">{perfil.nombres ?? perfil.correo}</span>
           <button onClick={nuevaConsulta} className="rounded-lg border border-on-navy/40 px-3 py-2 text-sm">
@@ -116,10 +120,11 @@ export default function Chat() {
         </div>
       </header>
 
-      <div className="flex items-center gap-2 border-b border-line bg-raised px-6 py-3 text-sm">
+            <div className="flex items-center gap-2 border-b border-line bg-raised px-6 py-3 text-sm">
+        <Buho agente={agenteActual} tamano={44} />
         <span className="text-muted">Te atiende:</span>
         <span className={`rounded-full px-3 py-1 font-semibold ${actual.clase}`}>{actual.nombre}</span>
-              {consultaId && agenteActual !== "secretaria" && (
+        {consultaId && agenteActual !== "secretaria" && (
           <Link
             href={`/reservar?consulta=${consultaId}`}
             className="ml-auto rounded-lg bg-gold px-4 py-2 font-semibold text-ink hover:brightness-95"
@@ -137,27 +142,35 @@ export default function Chat() {
                 <Texto texto={m.texto} />
               </div>
             ) : (
-              <div key={i} className="flex max-w-[85%] flex-col gap-2 self-start">
-                <span className={`w-fit rounded-full px-2.5 py-0.5 text-xs font-semibold ${AGENTES[m.agente ?? "secretaria"].clase}`}>
-                  {AGENTES[m.agente ?? "secretaria"].nombre}
-                </span>
-                <div className="rounded-lg bg-cream px-4 py-3 text-ink">
-                  <Texto texto={m.texto} />
-                </div>
-                {m.fuentes && m.fuentes.length > 0 && (
-                  <div className="flex flex-col gap-1 text-xs text-muted">
-                    <span className="font-semibold">Fuentes consultadas:</span>
-                    <ul className="list-disc pl-5">
-                      {m.fuentes.map((f) => (
-                        <li key={f}>{f}</li>
-                      ))}
-                    </ul>
+              <div key={i} className="flex max-w-[85%] items-start gap-3 self-start">
+                <Buho agente={m.agente ?? "secretaria"} />
+                <div className="flex flex-col gap-2">
+                  <span className={`w-fit rounded-full px-2.5 py-0.5 text-xs font-semibold ${AGENTES[m.agente ?? "secretaria"].clase}`}>
+                    {AGENTES[m.agente ?? "secretaria"].nombre}
+                  </span>
+                  <div className="rounded-lg bg-cream px-4 py-3 text-ink">
+                    <Texto texto={m.texto} />
                   </div>
-                )}
+                  {m.fuentes && m.fuentes.length > 0 && (
+                    <div className="flex flex-col gap-1 text-xs text-muted">
+                      <span className="font-semibold">Fuentes consultadas:</span>
+                      <ul className="list-disc pl-5">
+                        {m.fuentes.map((f) => (
+                          <li key={f}>{f}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
               </div>
             ),
           )}
-          {enviando && <p className="self-start text-sm text-muted">Escribiendo…</p>}
+          {enviando && (
+            <div className="flex items-center gap-3 self-start text-sm text-muted">
+              <Buho agente={agenteActual} />
+              Escribiendo…
+            </div>
+          )}
           <div ref={finRef} />
         </div>
       </main>
