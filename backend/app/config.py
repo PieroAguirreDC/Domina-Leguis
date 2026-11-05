@@ -1,5 +1,6 @@
 from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
+import os
 
 RAIZ = Path(__file__).resolve().parents[2]
 
@@ -14,6 +15,8 @@ class Settings(BaseSettings):
     groq_modelo: str = "openai/gpt-oss-120b"
     anthropic_api_key: str = ""
     claude_modelo: str = "claude-haiku-5-5"
+    langsmith_api_key: str = ""
+    langsmith_project: str = "domina-leguis"
     precio_cita: float = 80.00
     mp_access_token: str = ""
     backend_url_publica: str = "http://localhost:8000"
@@ -24,3 +27,8 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
+
+if settings.langsmith_api_key:
+    os.environ["LANGSMITH_TRACING"] = "true"
+    os.environ["LANGSMITH_API_KEY"] = settings.langsmith_api_key
+    os.environ["LANGSMITH_PROJECT"] = settings.langsmith_project

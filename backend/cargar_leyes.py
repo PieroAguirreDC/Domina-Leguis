@@ -1,4 +1,5 @@
 import time
+import sys
 from pathlib import Path
 from pypdf import PdfReader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
@@ -6,8 +7,8 @@ from app.agentes.conocimiento import embeddings
 from app.supabase_client import supabase
 
 CARPETA = Path(__file__).parent / "leyes"
-RAMAS = ["civil", "laboral", "contencioso", "conciliatorio"]
-LOTE = 50
+RAMAS = sys.argv[1:] or ["civil", "laboral", "contencioso", "conciliatorio"]
+LOTE = 30
 
 divisor = RecursiveCharacterTextSplitter(
     chunk_size=1500,
@@ -69,6 +70,5 @@ for rama in RAMAS:
                 for (pagina, texto), vector in zip(lote, vectores)
             ]).execute()
             print(f"   {min(i + LOTE, len(fragmentos))}/{len(fragmentos)}")
-            time.sleep(35)
-
+            time.sleep(45)
 print("Listo.")

@@ -1,6 +1,7 @@
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
 from app.config import settings
 from app.supabase_client import supabase
+from langsmith import traceable
 
 embeddings = GoogleGenerativeAIEmbeddings(
     model="gemini-embedding-001",
@@ -8,7 +9,7 @@ embeddings = GoogleGenerativeAIEmbeddings(
     output_dimensionality=768,
 )
 
-
+@traceable(run_type="retriever", name="buscar_leyes")
 def buscar_leyes(texto: str, rama: str, cantidad: int = 5) -> list[dict]:
     vector = embeddings.embed_query(texto, task_type="RETRIEVAL_QUERY")
     resultado = supabase.rpc(
