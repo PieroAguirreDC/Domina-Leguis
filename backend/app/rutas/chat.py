@@ -7,6 +7,7 @@ from app.agentes.grafo import grafo
 from app.agentes.llm import texto
 from app.auth import usuario_actual
 from app.supabase_client import supabase
+from app.agentes.cadenas import cadena_documentos, conversacion
 
 router = APIRouter(prefix="/chat", tags=["chat"])
 
@@ -56,10 +57,17 @@ def enviar_mensaje(body: MensajeChat, usuario=Depends(usuario_actual)):
 
     # 3. Correr los agentes
     agente_previo = consulta["agente_activo"]
-    resultado = grafo.invoke({
-        "messages": mensajes,
-        "agente_activo": None if agente_previo == "secretaria" else agente_previo,
-    })
+    resultado = grafo.invoke(
+        {
+            "messages": mensajes,
+            "agente_activo": None if agente_previo == "secretaria" else agente_previo,
+        },
+        config={
+            "run_name": "chat",
+            "tags": ["chat"],
+            "metadata": {"consulta_id": consulta["id"], "rama": consulta["rama"] or "sin rama"},
+        },
+    )
     respuesta = resultado["messages"][-1]
     agente = respuesta.name or "secretaria"
     contenido = texto(respuesta)
@@ -79,4 +87,24 @@ def enviar_mensaje(body: MensajeChat, usuario=Depends(usuario_actual)):
 
         return {"consulta_id": consulta["id"], "agente": agente, "respuesta": contenido, "fuentes": fuentes}
 
-    
+@router.post("/{consulta_id}/documentos")
+def documentos_para_cita(consulta_id: UUID, usuario=Depends(usuario_actual)):
+    filas = (
+        supabase.table("consultas")
+        .select("id, rama")
+        .eq("id", str(consulta_id))
+        .eq("cliente_id", usuario.id)
+        .execute()
+        .data
+    )
+    if not filas:
+        raise HTTPException(status_code=404, detail="Consulta no encontrada")
+    if not filas[0]["rama"]:
+        raise HTTPException(status_code=400, detail="Primero cuéntale tu caso a la secretaria")
+    lista = cadena_documentos.invoke(
+        {"rama": filas[0]["rama"], "conversacion": conversacion(consulta_id)},
+        config={"run_name": "documentos_requeridos", "metadata": {"consulta_id": str(consulta_id)}},
+    )
+    datos = lista.model_dump()
+    supabase.table("consultas").update({"documentos": datos}).eq("id", str(consulta_id)).execute()
+    return datos
