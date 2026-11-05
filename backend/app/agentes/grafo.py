@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 from app.agentes.llm import llm, llm_estructurado
 from app.agentes.conocimiento import buscar_leyes, formatear
 from app.agentes.prompts import ESPECIALISTAS, INSTRUCCIONES_ESPECIALISTA, INSTRUCCIONES_FUENTES, SECRETARIA
+from app.agentes.agenda import agenda, cadena_intencion
 
 Rama = Literal["civil", "laboral", "contencioso", "conciliatorio"]
 
@@ -48,8 +49,15 @@ def crear_especialista(rama: str):
 
 
 def entrada(estado: Estado):
-    """Si la consulta ya tiene especialista asignado, va directo a él; si no, a la Secretaria."""
-    return estado.get("agente_activo") or "secretaria"
+    """Sin rama: va a la Secretaria. Con rama: si el cliente pide cita va a la agenda; si no, a su especialista."""
+    rama = estado.get("agente_activo")
+    if not rama:
+        return "secretaria"
+    try:
+        pide_cita = cadena_intencion.invoke({"mensaje": estado["messages"][-1].content}).agendar
+    except Exception:
+        pide_cita = False
+    return "agenda" if pide_cita else rama
 
 
 constructor = StateGraph(Estado)
@@ -57,6 +65,8 @@ constructor.add_node("secretaria", secretaria, destinations=tuple(ESPECIALISTAS)
 for rama in ESPECIALISTAS:
     constructor.add_node(rama, crear_especialista(rama))
     constructor.add_edge(rama, END)
-constructor.add_conditional_edges(START, entrada, ["secretaria", *ESPECIALISTAS])
+constructor.add_node("agenda", agenda)
+constructor.add_edge("agenda", END)
+constructor.add_conditional_edges(START, entrada, ["secretaria", "agenda", *ESPECIALISTAS])
 
 grafo = constructor.compile()

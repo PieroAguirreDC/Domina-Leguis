@@ -13,7 +13,9 @@ type Reserva = { cita_id: string; precio: number; estado: string; mensaje: strin
 // Elegir horario con un abogado de la rama de la consulta, apartarlo y pagar
 function Reservar() {
   const { perfil, salir } = useSesion(["cliente"]);
-  const consultaId = useSearchParams().get("consulta");
+  const parametros = useSearchParams();
+  const consultaId = parametros.get("consulta");
+  const horarioId = parametros.get("horario");
   const [horarios, setHorarios] = useState<Horario[] | null>(null);
   const [elegido, setElegido] = useState<Horario | null>(null);
   const [modalidad, setModalidad] = useState<"videollamada" | "presencial">("videollamada");
@@ -25,9 +27,14 @@ function Reservar() {
     if (!perfil || !consultaId) return;
     api<{ precio: number }>("/citas/precio").then((r) => setPrecio(r.precio)).catch(() => {});
     api<Horario[]>(`/citas/horarios?consulta_id=${consultaId}`)
-      .then(setHorarios)
+      .then((lista) => {
+        setHorarios(lista);
+        // Si viene del chat con un horario elegido, lo deja marcado
+        setElegido(lista.find((h) => h.horario_id === horarioId) ?? null);
+        setError("");
+      })
       .catch((e) => setError(e instanceof Error ? e.message : "No pudimos cargar los horarios."));
-  }, [perfil, consultaId]);
+  }, [perfil, consultaId, horarioId]);
 
   async function reservarYPagar() {
     if (!elegido || !consultaId) return;

@@ -72,20 +72,29 @@ def enviar_mensaje(body: MensajeChat, usuario=Depends(usuario_actual)):
     agente = respuesta.name or "secretaria"
     contenido = texto(respuesta)
     fuentes = respuesta.additional_kwargs.get("fuentes", [])
+    horarios = respuesta.additional_kwargs.get("horarios", [])
+    es_agenda = respuesta.additional_kwargs.get("tipo") == "agenda"
 
     # 4. Guardar todo
     supabase.table("mensajes").insert([
                 {"consulta_id": consulta["id"], "remitente": "agente", "agente": agente,
-         "contenido": contenido, "metadata": {"fuentes": fuentes}},
+         "contenido": contenido, "metadata": {"fuentes": fuentes, "horarios": horarios}},
     ]).execute()
 
-    if agente != agente_previo:
+    if agente != agente_previo and not es_agenda:
         cambios = {"agente_activo": agente}
         if agente != "secretaria":
             cambios["rama"] = agente
         supabase.table("consultas").update(cambios).eq("id", consulta["id"]).execute()
 
-        return {"consulta_id": consulta["id"], "agente": agente, "respuesta": contenido, "fuentes": fuentes}
+            return {
+                "consulta_id": consulta["id"],
+                "agente": agente,
+                "agente_activo": agente_previo if es_agenda else agente,
+                "respuesta": contenido,
+                "fuentes": fuentes,
+                "horarios": horarios,
+            }
 
 @router.post("/{consulta_id}/documentos")
 def documentos_para_cita(consulta_id: UUID, usuario=Depends(usuario_actual)):
@@ -108,3 +117,4 @@ def documentos_para_cita(consulta_id: UUID, usuario=Depends(usuario_actual)):
     datos = lista.model_dump()
     supabase.table("consultas").update({"documentos": datos}).eq("id", str(consulta_id)).execute()
     return datos
+    
