@@ -87,14 +87,14 @@ def enviar_mensaje(body: MensajeChat, usuario=Depends(usuario_actual)):
             cambios["rama"] = agente
         supabase.table("consultas").update(cambios).eq("id", consulta["id"]).execute()
 
-            return {
-                "consulta_id": consulta["id"],
-                "agente": agente,
-                "agente_activo": agente_previo if es_agenda else agente,
-                "respuesta": contenido,
-                "fuentes": fuentes,
-                "horarios": horarios,
-            }
+    return {
+        "consulta_id": consulta["id"],
+        "agente": agente,
+        "agente_activo": agente_previo if es_agenda else agente,
+        "respuesta": contenido,
+        "fuentes": fuentes,
+        "horarios": horarios,
+    }
 
 @router.post("/{consulta_id}/documentos")
 def documentos_para_cita(consulta_id: UUID, usuario=Depends(usuario_actual)):
