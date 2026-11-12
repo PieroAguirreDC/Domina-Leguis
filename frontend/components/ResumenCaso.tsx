@@ -108,16 +108,16 @@ export default function ResumenCaso({ consultaId }: { consultaId: string }) {
               <span className="font-semibold">Qué busca: </span>
               {r.pretension}
             </p>
-            {r.datos_clave.length > 0 && (
+            {(r.datos_clave ?? []).length > 0 && (
               <ul className="list-disc pl-5">
-                {r.datos_clave.map((d) => (
+                {(r.datos_clave ?? []).map((d) => (
                   <li key={d}>{d}</li>
                 ))}
               </ul>
             )}
-            {r.normas.length > 0 && (
+               {(r.normas ?? []).length > 0 && (
               <p className="text-muted">
-                Normas citadas: {r.normas.join(", ")}
+                Normas citadas: {(r.normas ?? []).join(", ")}
               </p>
             )}
           </div>
@@ -132,7 +132,7 @@ export default function ResumenCaso({ consultaId }: { consultaId: string }) {
           </p>
         ) : (
           <ul className="list-disc pl-5 text-sm">
-            {caso.documentos.documentos.map((d) => (
+                            {(caso.documentos.documentos ?? []).map((d) => (
               <li key={d.nombre}>
                 <span className="font-semibold">{d.nombre}</span>
                 {d.obligatorio ? " (obligatorio)" : ""}: {d.para_que}

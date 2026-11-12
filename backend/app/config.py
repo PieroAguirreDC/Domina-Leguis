@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     backend_url_publica: str = "http://localhost:8000"
     frontend_url: str = "http://localhost:3000"
     reniec_api_token: str
+    database_url: str = ""
 
     model_config = SettingsConfigDict(env_file=RAIZ / ".env", extra="ignore")
 

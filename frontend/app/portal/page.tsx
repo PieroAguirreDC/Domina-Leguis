@@ -5,6 +5,7 @@ import { useSesion } from "@/lib/useSesion";
 import { api } from "@/lib/api";
 import { fecha, hora, soles } from "@/lib/citas";
 import ResumenCaso from "@/components/ResumenCaso";
+import Borradores from "@/components/Borradores";
 
 type EstadoCaso = "atendido" | "en_proceso" | "culminado";
 
@@ -191,6 +192,7 @@ export default function Portal() {
                 </div>
               </fieldset>
               <ResumenCaso key={elegida.consulta_id} consultaId={elegida.consulta_id} />
+              <Borradores key={`b-${elegida.consulta_id}`} consultaId={elegida.consulta_id} />
               <div className="flex flex-col gap-2">
                 <h3 className="font-semibold">Conversación del cliente con la IA</h3>
                 {mensajes === null ? (
