@@ -11,9 +11,11 @@ router = APIRouter(prefix="/abogado", tags=["abogado"])
 
 
 def abogado_actual(usuario=Depends(usuario_actual)) -> dict:
-    filas = supabase.table("perfiles").select("id, rol").eq("id", usuario.id).execute().data
+    filas = supabase.table("perfiles").select("id, rol, activo").eq("id", usuario.id).execute().data
     if not filas or filas[0]["rol"] not in ("abogado", "admin"):
         raise HTTPException(status_code=403, detail="Solo para abogados del bufete")
+    if filas[0]["rol"] == "abogado" and not filas[0]["activo"]:
+        raise HTTPException(status_code=403, detail="Tu cuenta del portal está desactivada")
     return filas[0]
 
 
