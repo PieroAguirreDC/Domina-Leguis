@@ -10,6 +10,7 @@ from app.supabase_client import supabase
 router = APIRouter(prefix="/abogado", tags=["abogado"])
 
 
+# ---------- Piero: acceso de abogados ----------
 def abogado_actual(usuario=Depends(usuario_actual)) -> dict:
     filas = supabase.table("perfiles").select("id, rol, activo").eq("id", usuario.id).execute().data
     if not filas or filas[0]["rol"] not in ("abogado", "admin"):
@@ -66,6 +67,7 @@ def conversacion(consulta_id: UUID, abogado=Depends(abogado_actual)):
     )
 
 
+# ---------- Fabrizio: estado del caso y encuesta ----------
 class EstadoCaso(BaseModel):
     estado_caso: Literal["atendido", "en_proceso", "culminado"]
 
