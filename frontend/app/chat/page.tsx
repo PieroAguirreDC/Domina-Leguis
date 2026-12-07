@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSesion } from "@/lib/useSesion";
 import { api } from "@/lib/api";
 import Buho, { type Agente } from "@/components/Buho";
+import AvisoIA from "@/components/AvisoIA";
 import { fecha, hora, type Horario } from "@/lib/citas";
 
 type Mensaje = {
@@ -76,6 +77,7 @@ export default function Chat() {
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
   const [pidiendoDocs, setPidiendoDocs] = useState(false);
+  const [aceptado, setAceptado] = useState(false);
   const finRef = useRef<HTMLDivElement>(null);
 
   // Baja al último mensaje
@@ -164,6 +166,7 @@ export default function Chat() {
 
   return (
     <div className="flex h-screen flex-col">
+      {!perfil.consentimiento_en && !aceptado && <AvisoIA onAceptado={() => setAceptado(true)} />}
       <header className="flex items-center justify-between gap-4 bg-navy px-6 py-4 text-on-navy">
         <p className="flex items-center gap-2 font-serif text-xl">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -329,6 +332,12 @@ export default function Chat() {
               Enviar
             </button>
           </div>
+          <p className="text-xs text-muted">
+            Te atienden asistentes de IA. Sus respuestas son orientativas; una abogada revisa tu caso en la cita.{" "}
+            <Link href="/privacidad" className="underline">
+              Privacidad
+            </Link>
+          </p>
         </div>
       </form>
     </div>
