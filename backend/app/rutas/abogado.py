@@ -1,11 +1,12 @@
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from pydantic import BaseModel
 
 from app.auth import usuario_actual
 from app.supabase_client import supabase
+from app.rutas.encuestas import enviar_encuesta
 
 router = APIRouter(prefix="/abogado", tags=["abogado"])
 
@@ -73,7 +74,14 @@ class EstadoCaso(BaseModel):
 
 
 @router.patch("/consultas/{consulta_id}/estado")
-def cambiar_estado(consulta_id: UUID, body: EstadoCaso, abogado=Depends(abogado_actual)):
+def cambiar_estado(
+    consulta_id: UUID,
+    body: EstadoCaso,
+    tareas: BackgroundTasks,
+    abogado=Depends(abogado_actual),
+):
     revisar_acceso(consulta_id, abogado)
     supabase.table("consultas").update({"estado_caso": body.estado_caso}).eq("id", str(consulta_id)).execute()
+    if body.estado_caso == "atendido":
+        tareas.add_task(enviar_encuesta, str(consulta_id))
     return {"estado_caso": body.estado_caso}
