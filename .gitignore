@@ -25,3 +25,5 @@ Thumbs.db
 
 # Logs
 *.log
+# Copias sueltas de variables (no subir)
+*-env.local
