@@ -34,6 +34,7 @@ export type Perfil = {
   dni_validado_en: string | null;
   rama: string | null;
   activo: boolean | null;
+  consentimiento_en: string | null;
 };
 
 // Página de inicio según el rol
