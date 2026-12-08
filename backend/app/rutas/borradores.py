@@ -6,8 +6,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, UploadFi
 from langgraph.types import Command
 from pydantic import BaseModel, Field
 
-from app.agentes.cadenas import conversacion
-from app.agentes.redactor import TIPO_WORD, ejecutar, pendientes
+from app.agentes.redactor import TIPO_WORD, ejecutar, pedido_borrador, pendientes
 from app.rutas.abogado import abogado_actual, revisar_acceso
 from app.supabase_client import supabase
 
@@ -40,12 +39,7 @@ def pedir_borrador(consulta_id: UUID, body: PedidoBorrador, tareas: BackgroundTa
     )
     if ocupado:
         raise HTTPException(status_code=409, detail="Primero revisa el borrador pendiente")
-    rama = supabase.table("consultas").select("rama").eq("id", str(consulta_id)).execute().data[0]["rama"]
-    pedido = (
-        f"Caso de la rama {rama}.\n\n"
-        f"Conversación del cliente con la IA:\n\n{conversacion(consulta_id)}\n\n"
-        f"Pedido del abogado: {body.instrucciones.strip() or 'Redacta los documentos que este caso necesita.'}"
-    )
+    pedido = pedido_borrador(str(consulta_id), body.instrucciones)
     tareas.add_task(ejecutar, str(consulta_id), {"messages": [{"role": "user", "content": pedido}]})
     return {"ok": True}
 
