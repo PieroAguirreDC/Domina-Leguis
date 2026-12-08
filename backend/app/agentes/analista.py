@@ -13,7 +13,8 @@ from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import tool
 
 from app.agentes.cadenas import conversacion
-from app.agentes.llm import groq, texto
+from app.agentes.entrega import estado_de, invocar_con_entrega
+from app.agentes.llm import groq
 from app.agentes.plazos import CALCULADOR
 from app.agentes.redactor import INVESTIGADOR, modelo_redactor
 from app.supabase_client import supabase
@@ -56,7 +57,7 @@ Trabaja así:
 3. Si hay plazos (prescripción, caducidad, apelación, reclamo), pide al subagente calculador_plazos las fechas
    de vencimiento. Usa la fecha de hoy que te doy y las fechas que contó el cliente; si falta una fecha, ponla
    como pregunta para la cita.
-4. Entrega la ficha con entregar_ficha, una sola vez.
+4. Entrega la ficha con entregar_ficha, una sola vez. Siempre terminas entregando, aunque falten datos.
 
 Reglas: no inventes hechos ni normas; si algo no está claro, va en preguntas. Escribe en español claro."""
 
@@ -95,16 +96,17 @@ def ejecutar_ficha(consulta_id: str, instrucciones: str = "") -> dict:
         "metadata": {"consulta_id": consulta_id},
     }
     try:
-        resultado = analista().invoke(
-            {"messages": [{"role": "user", "content": pedido_ficha(consulta_id, instrucciones)}]}, config
+        ultimo = invocar_con_entrega(
+            analista(), pedido_ficha(consulta_id, instrucciones), config,
+            lambda: estado_de("fichas", fila["id"]) != "generando", "entregar_ficha",
         )
         final = supabase.table("fichas").select("*").eq("id", fila["id"]).execute().data[0]
         if final["estado"] == "generando":
-            raise RuntimeError("El agente terminó sin entregar la ficha: " + texto(resultado["messages"][-1])[:200])
+            raise RuntimeError("El agente terminó sin entregar la ficha: " + ultimo[:300])
         return final
     except Exception as e:
         print(f"Analista falló: {e!r}")
         supabase.table("fichas").update(
-            {"estado": "error", "contenido": {"error": type(e).__name__}}
+            {"estado": "error", "contenido": {"error": type(e).__name__, "detalle": str(e)[:300]}}
         ).eq("id", fila["id"]).execute()
         return {**fila, "estado": "error"}
