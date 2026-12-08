@@ -7,6 +7,7 @@ from pydantic import BaseModel
 from app.auth import usuario_actual
 from app.supabase_client import supabase
 from app.rutas.encuestas import enviar_encuesta
+from app.agentes.trazador import ejecutar_seguimiento
 
 router = APIRouter(prefix="/abogado", tags=["abogado"])
 
@@ -84,4 +85,8 @@ def cambiar_estado(
     supabase.table("consultas").update({"estado_caso": body.estado_caso}).eq("id", str(consulta_id)).execute()
     if body.estado_caso == "atendido":
         tareas.add_task(enviar_encuesta, str(consulta_id))
+        # El Trazador prepara los próximos pasos; se envían solo cuando la abogada los aprueba
+        hecho = supabase.table("seguimientos").select("id").eq("consulta_id", str(consulta_id)).execute().data
+        if not hecho:
+            tareas.add_task(ejecutar_seguimiento, str(consulta_id))
     return {"estado_caso": body.estado_caso}
