@@ -4,6 +4,7 @@ Planifica (write_todos), investiga con un subagente, verifica las citas con otro
 subagente y entrega cada borrador al abogado. La entrega se detiene (HITL) hasta
 que el abogado decide: conforme, pedir cambios o editar a mano.
 """
+import json
 from functools import lru_cache
 from typing import Literal
 
@@ -13,6 +14,7 @@ from langchain.agents.middleware import ModelFallbackMiddleware, TodoListMiddlew
 from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import tool
 
+from app.agentes.cadenas import conversacion
 from app.agentes.conocimiento import buscar_leyes, formatear
 from app.agentes.llm import groq, texto
 from app.agentes.memoria import checkpointer
@@ -121,6 +123,20 @@ def configuracion(consulta_id: str) -> dict:
         "run_name": "redactor_borradores",
         "metadata": {"consulta_id": consulta_id},
     }
+
+
+def pedido_borrador(consulta_id: str, instrucciones: str = "") -> str:
+    """Lo que recibe el Redactor: el caso, la ficha aprobada (si hay) y el pedido del abogado."""
+    rama = supabase.table("consultas").select("rama").eq("id", consulta_id).execute().data[0]["rama"]
+    partes = [f"Caso de la rama {rama}.", f"Conversación del cliente con la IA:\n\n{conversacion(consulta_id)}"]
+    fichas = (
+        supabase.table("fichas").select("contenido").eq("consulta_id", consulta_id)
+        .not_.is_("aprobada_en", "null").order("version", desc=True).limit(1).execute().data
+    )
+    if fichas:
+        partes.append("Ficha del caso que aprobó la abogada:\n" + json.dumps(fichas[0]["contenido"], ensure_ascii=False))
+    partes.append(f"Pedido del abogado: {instrucciones.strip() or 'Redacta los documentos que este caso necesita.'}")
+    return "\n\n".join(partes)
 
 
 def pendientes(consulta_id: str) -> list[dict]:
