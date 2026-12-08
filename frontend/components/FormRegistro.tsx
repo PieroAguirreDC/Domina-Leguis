@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { supabase } from "@/lib/supabase";
 import { api } from "@/lib/api";
+import { TEXTO_CONSENTIMIENTO, VERSION_CONSENTIMIENTO } from "@/components/AvisoIA";
 
 type DatosDni = { nombres: string; apellido_paterno: string; apellido_materno: string };
 
@@ -21,6 +22,7 @@ export default function FormRegistro({ onVolver }: { onVolver: () => void }) {
   const [error, setError] = useState("");
   const [creando, setCreando] = useState(false);
   const [creada, setCreada] = useState(false);
+  const [acepto, setAcepto] = useState(false);
 
   async function validarDni() {
     setErrorDni("");
@@ -45,13 +47,14 @@ export default function FormRegistro({ onVolver }: { onVolver: () => void }) {
     if (!datos) return setError("Valida tu DNI para poder registrarte.");
     if (clave.length < 8) return setError("La contraseña debe tener al menos 8 caracteres.");
     if (clave !== clave2) return setError("Las contraseñas no coinciden.");
+    if (!acepto) return setError("Debes aceptar el aviso de datos e IA para registrarte.");
 
     setCreando(true);
     const { error: errorAuth } = await supabase.auth.signUp({
       email: correo.trim(),
       password: clave,
       // El DNI se guarda en el perfil la primera vez que la persona ingresa
-      options: { data: { dni }, emailRedirectTo: window.location.origin },
+      options: { data: { dni, consentimiento: VERSION_CONSENTIMIENTO }, emailRedirectTo: window.location.origin },
     });
     setCreando(false);
     if (errorAuth) {
@@ -141,6 +144,21 @@ export default function FormRegistro({ onVolver }: { onVolver: () => void }) {
         <input type="password" required autoComplete="new-password" value={clave2} onChange={(e) => setClave2(e.target.value)} className={campo} />
       </label>
 
+      <label className="flex items-start gap-3 text-sm">
+        <input
+          type="checkbox"
+          required
+          checked={acepto}
+          onChange={(e) => setAcepto(e.target.checked)}
+          className="mt-0.5 h-5 w-5 shrink-0"
+        />
+        <span>
+          {TEXTO_CONSENTIMIENTO}{" "}
+          <a href="/privacidad" target="_blank" className="font-semibold underline">
+            Leer la política de privacidad
+          </a>
+        </span>
+      </label>
       {error && (
         <p role="alert" className="text-sm text-danger">
           {error}

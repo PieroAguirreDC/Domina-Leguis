@@ -12,12 +12,10 @@ from langchain_anthropic import ChatAnthropic
 from langchain.agents.middleware import ModelFallbackMiddleware, TodoListMiddleware
 from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import tool
-from langgraph.checkpoint.postgres import PostgresSaver
-from psycopg.rows import dict_row
-from psycopg_pool import ConnectionPool
 
 from app.agentes.conocimiento import buscar_leyes, formatear
 from app.agentes.llm import groq, texto
+from app.agentes.memoria import checkpointer
 from app.agentes.word import a_word
 from app.config import settings
 from app.supabase_client import supabase
@@ -105,17 +103,6 @@ Escribe en español jurídico peruano, formal y claro. No inventes hechos ni nor
 @lru_cache
 def redactor():
     """Se crea la primera vez que se usa (así el backend arranca aunque falte DATABASE_URL)."""
-    if not settings.database_url:
-        raise RuntimeError("Falta DATABASE_URL en el .env")
-    pool = ConnectionPool(
-        settings.database_url,
-        min_size=1,
-        max_size=4,
-        check=ConnectionPool.check_connection,
-        kwargs={"autocommit": True, "prepare_threshold": 0, "row_factory": dict_row},
-    )
-    checkpointer = PostgresSaver(pool)
-    checkpointer.setup()  # crea las tablas checkpoints* la primera vez
     return create_deep_agent(
         model=modelo_redactor,
         tools=[buscar_normas, entregar_borrador],
@@ -123,7 +110,7 @@ def redactor():
         subagents=[INVESTIGADOR, VERIFICADOR],
         middleware=[TodoListMiddleware(), ModelFallbackMiddleware(groq)],
         interrupt_on={"entregar_borrador": {"allowed_decisions": ["approve", "edit", "reject"]}},
-        checkpointer=checkpointer,
+        checkpointer=checkpointer(),
         name="redactor_borradores",
     )
 

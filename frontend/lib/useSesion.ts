@@ -32,6 +32,16 @@ export function useSesion(rolesPermitidos: Perfil["rol"][]) {
             // Si falla, se reintenta la próxima vez que ingrese
           }
         }
+        // Si aceptó el aviso al registrarse, se guarda en su perfil
+        const version = data.session.user.user_metadata?.consentimiento;
+        if (p.rol === "cliente" && !p.consentimiento_en && version) {
+          try {
+            await api("/perfil/consentimiento", { method: "POST", body: JSON.stringify({ version }) });
+            p = await api<Perfil>("/perfil/yo");
+          } catch {
+            // Si falla, el chat se lo vuelve a pedir
+          }
+        }
         if (!roles.split(",").includes(p.rol)) {
           router.replace(inicioPorRol(p.rol));
           return;
