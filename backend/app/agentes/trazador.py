@@ -15,7 +15,8 @@ from pydantic import BaseModel, Field
 
 from app.agentes.cadenas import conversacion
 from app.agentes.correo import enviar_correo, plantilla
-from app.agentes.llm import groq, texto
+from app.agentes.entrega import estado_de, invocar_con_entrega
+from app.agentes.llm import groq
 from app.agentes.plazos import CALCULADOR
 from app.agentes.redactor import modelo_redactor
 from app.supabase_client import supabase
@@ -54,7 +55,9 @@ El cliente ya tuvo su cita. Preparas el mensaje que recibirá con los pasos que 
 Trabaja así:
 1. Lee la conversación, la ficha y los documentos aprobados que te doy, y planifica con write_todos.
 2. Si hay plazos, pide al subagente calculador_plazos las fechas exactas. Usa la fecha de hoy que te doy.
-3. Entrega el seguimiento con entregar_seguimiento, una sola vez.
+3. Entrega el seguimiento con entregar_seguimiento, una sola vez. Siempre terminas entregando, aunque el caso
+   esté incompleto o falten fechas: lo que haya que confirmar va como un paso (por ejemplo "Confirma con tu
+   abogada la fecha en que te notificaron").
 
 Reglas: escribe para alguien sin formación legal, en frases cortas y en segunda persona (tú).
 No prometas resultados. No inventes plazos ni fechas: si no hay fecha de inicio, no pongas recordatorio."""
@@ -107,15 +110,18 @@ def ejecutar_seguimiento(consulta_id: str, instrucciones: str = "") -> dict:
         "metadata": {"consulta_id": consulta_id},
     }
     try:
-        resultado = trazador().invoke({"messages": [{"role": "user", "content": pedido}]}, config)
+        ultimo = invocar_con_entrega(
+            trazador(), pedido, config,
+            lambda: estado_de("seguimientos", fila["id"]) != "generando", "entregar_seguimiento",
+        )
         final = supabase.table("seguimientos").select("*").eq("id", fila["id"]).execute().data[0]
         if final["estado"] == "generando":
-            raise RuntimeError("El agente terminó sin entregar: " + texto(resultado["messages"][-1])[:200])
+            raise RuntimeError("El agente terminó sin entregar: " + ultimo[:300])
         return final
     except Exception as e:
         print(f"Trazador falló: {e!r}")
         supabase.table("seguimientos").update(
-            {"estado": "error", "contenido": {"error": type(e).__name__}}
+            {"estado": "error", "contenido": {"error": type(e).__name__, "detalle": str(e)[:300]}}
         ).eq("id", fila["id"]).execute()
         return {**fila, "estado": "error"}
 

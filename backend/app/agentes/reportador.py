@@ -13,7 +13,8 @@ from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import tool
 
 from app.agentes.correo import enviar_correo, plantilla
-from app.agentes.llm import groq, texto
+from app.agentes.entrega import estado_de, invocar_con_entrega
+from app.agentes.llm import groq
 from app.agentes.redactor import modelo_redactor
 from app.supabase_client import supabase
 
@@ -156,17 +157,18 @@ def ejecutar_informe(perfil_id: str, dias: int = 7) -> dict:
         "metadata": {"perfil_id": perfil_id, "rama": rama or "todas"},
     }
     try:
-        resultado = reportador(rama, destinatario, periodo).invoke(
-            {"messages": [{"role": "user", "content": f"Prepara el informe {periodo}."}]}, config
+        ultimo = invocar_con_entrega(
+            reportador(rama, destinatario, periodo), f"Prepara el informe {periodo}.", config,
+            lambda: estado_de("informes", fila["id"]) != "generando", "entregar_informe",
         )
         final = supabase.table("informes").select("*").eq("id", fila["id"]).execute().data[0]
         if final["estado"] == "generando":
-            raise RuntimeError("El agente terminó sin entregar: " + texto(resultado["messages"][-1])[:200])
+            raise RuntimeError("El agente terminó sin entregar: " + ultimo[:300])
         return final
     except Exception as e:
         print(f"Reportador falló: {e!r}")
         supabase.table("informes").update(
-            {"estado": "error", "contenido": {"error": type(e).__name__}}
+            {"estado": "error", "contenido": {"error": type(e).__name__, "detalle": str(e)[:300]}}
         ).eq("id", fila["id"]).execute()
         return {**fila, "estado": "error"}
 
