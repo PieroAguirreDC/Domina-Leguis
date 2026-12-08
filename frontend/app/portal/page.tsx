@@ -6,6 +6,7 @@ import { api } from "@/lib/api";
 import { fecha, hora, soles } from "@/lib/citas";
 import ResumenCaso from "@/components/ResumenCaso";
 import Borradores from "@/components/Borradores";
+import SecretariaChat from "@/components/SecretariaChat";
 
 type EstadoCaso = "atendido" | "en_proceso" | "culminado";
 
@@ -45,6 +46,7 @@ export default function Portal() {
   const [mensajes, setMensajes] = useState<Mensaje[] | null>(null);
   const [error, setError] = useState("");
   const [guardando, setGuardando] = useState(false);
+  const [pestana, setPestana] = useState<"secretaria" | "detalle">("secretaria");
 
   useEffect(() => {
     if (!perfil) return;
@@ -173,50 +175,81 @@ export default function Portal() {
                 </dd>
               </dl>
 
-              <fieldset className="flex flex-col gap-2">
-                <legend className="mb-1 text-sm font-semibold">Estado del caso</legend>
-                <div className="flex flex-wrap gap-2">
-                  {ESTADOS.map((e) => (
-                    <button
-                      key={e.valor}
-                      onClick={() => cambiarEstado(e.valor)}
-                      disabled={guardando}
-                      aria-pressed={elegida.consulta?.estado_caso === e.valor}
-                      className={`rounded-lg border px-3 py-1.5 text-sm font-semibold disabled:opacity-50 ${
-                        elegida.consulta?.estado_caso === e.valor ? "border-navy bg-navy text-on-navy" : "border-line-strong"
-                      }`}
-                    >
-                      {e.texto}
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
-              <ResumenCaso key={elegida.consulta_id} consultaId={elegida.consulta_id} />
-              <Borradores key={`b-${elegida.consulta_id}`} consultaId={elegida.consulta_id} />
-              <div className="flex flex-col gap-2">
-                <h3 className="font-semibold">Conversación del cliente con la IA</h3>
-                {mensajes === null ? (
-                  <p className="text-sm text-muted">Cargando conversación…</p>
-                ) : mensajes.length === 0 ? (
-                  <p className="text-sm text-muted">Sin mensajes.</p>
-                ) : (
-                  <div className="flex max-h-[28rem] flex-col gap-3 overflow-y-auto rounded-lg bg-surface p-3">
-                    {mensajes.map((m, i) => (
-                      <div
-                        key={i}
-                        className={`max-w-[90%] rounded-lg px-3 py-2 text-sm ${
-                          m.remitente === "usuario" ? "self-end bg-gold text-ink" : "self-start bg-cream text-ink"
-                        }`}
-                      >
-                        <p className="mb-1 text-xs font-semibold">
-                          {m.remitente === "usuario" ? "Cliente" : (m.agente ?? "IA")}
-                        </p>
-                        <p className="whitespace-pre-wrap">{m.contenido}</p>
-                      </div>
-                    ))}
-                  </div>
-                )}
+              <div role="tablist" aria-label="Vista del caso" className="flex gap-2 border-b border-line">
+                {(
+                  [
+                    ["secretaria", "Secretaria"],
+                    ["detalle", "Detalle del caso"],
+                  ] as const
+                ).map(([valor, etiqueta]) => (
+                  <button
+                    key={valor}
+                    role="tab"
+                    aria-selected={pestana === valor}
+                    onClick={() => setPestana(valor)}
+                    className={`-mb-px border-b-2 px-3 py-2 text-sm font-semibold ${
+                      pestana === valor ? "border-gold text-ink" : "border-transparent text-muted"
+                    }`}
+                  >
+                    {etiqueta}
+                  </button>
+                ))}
               </div>
+
+              {pestana === "secretaria" ? (
+                <SecretariaChat
+                  key={`s-${elegida.consulta_id}`}
+                  consultaId={elegida.consulta_id}
+                  cliente={nombreCliente(elegida)}
+                />
+              ) : (
+                <>
+                  <fieldset className="flex flex-col gap-2">
+                    <legend className="mb-1 text-sm font-semibold">Estado del caso</legend>
+                    <div className="flex flex-wrap gap-2">
+                      {ESTADOS.map((e) => (
+                        <button
+                          key={e.valor}
+                          onClick={() => cambiarEstado(e.valor)}
+                          disabled={guardando}
+                          aria-pressed={elegida.consulta?.estado_caso === e.valor}
+                          className={`rounded-lg border px-3 py-1.5 text-sm font-semibold disabled:opacity-50 ${
+                            elegida.consulta?.estado_caso === e.valor ? "border-navy bg-navy text-on-navy" : "border-line-strong"
+                          }`}
+                        >
+                          {e.texto}
+                        </button>
+                      ))}
+                    </div>
+                  </fieldset>
+                  <ResumenCaso key={elegida.consulta_id} consultaId={elegida.consulta_id} />
+                  <Borradores key={`b-${elegida.consulta_id}`} consultaId={elegida.consulta_id} />
+                  <div className="flex flex-col gap-2">
+                    <h3 className="font-semibold">Conversación del cliente con la IA</h3>
+                    {mensajes === null ? (
+                      <p className="text-sm text-muted">Cargando conversación…</p>
+                    ) : mensajes.length === 0 ? (
+                      <p className="text-sm text-muted">Sin mensajes.</p>
+                    ) : (
+                      <div className="flex max-h-[28rem] flex-col gap-3 overflow-y-auto rounded-lg bg-surface p-3">
+                        {mensajes.map((m, i) => (
+                          <div
+                            key={i}
+                            className={`max-w-[90%] rounded-lg px-3 py-2 text-sm ${
+                              m.remitente === "usuario" ? "self-end bg-gold text-ink" : "self-start bg-cream text-ink"
+                            }`}
+                          >
+                            <p className="mb-1 text-xs font-semibold">
+                              {m.remitente === "usuario" ? "Cliente" : (m.agente ?? "IA")}
+                            </p>
+                            <p className="whitespace-pre-wrap">{m.contenido}</p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </>
+              )}
             </>
           )}
         </section>
