@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     frontend_url: str = "http://localhost:3000"
     reniec_api_token: str
     database_url: str = ""
+    brevo_api_key: str = ""
+    correo_remitente: str = ""
 
     model_config = SettingsConfigDict(env_file=RAIZ / ".env", extra="ignore")
 
