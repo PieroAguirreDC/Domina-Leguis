@@ -1,7 +1,9 @@
 from datetime import datetime
 from uuid import UUID
 import mercadopago
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
+from app.agentes.agenda import DIAS, LIMA
+from app.agentes.correo import enviar_correo, plantilla
 from app.auth import usuario_actual
 from app.config import settings
 from app.supabase_client import supabase
@@ -71,8 +73,81 @@ def pagar_cita(cita_id: UUID, usuario=Depends(usuario_actual)):
     }
 
 
+MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
+         "septiembre", "octubre", "noviembre", "diciembre"]
+
+
+def _cuando(inicio: str) -> str:
+    """'jueves 10 de diciembre, 3:00 p. m.' en hora de Lima."""
+    dia = datetime.fromisoformat(inicio).astimezone(LIMA)
+    hora = dia.strftime("%I:%M").lstrip("0") + (" a. m." if dia.hour < 12 else " p. m.")
+    return f"{DIAS[dia.weekday()]} {dia.day} de {MESES[dia.month - 1]}, {hora}"
+
+
+def _nombre(perfil: dict | None) -> str:
+    perfil = perfil or {}
+    return " ".join(filter(None, [perfil.get("nombres"), perfil.get("apellido_paterno")]))
+
+
+def avisar_cita_confirmada(pago_id: str):
+    """Corre en segundo plano después del pago: correo al cliente y a la abogada con la cita confirmada."""
+    try:
+        pago = supabase.table("pagos").select("cita_id").eq("id", pago_id).execute().data
+        if not pago or not pago[0]["cita_id"]:
+            return
+        cita = (
+            supabase.table("citas")
+            .select(
+                "id, modalidad, notificado_abogado_en, "
+                "horario:horarios(inicio), "
+                "cliente:perfiles!citas_cliente_id_fkey(nombres, apellido_paterno, correo), "
+                "abogado:perfiles!citas_abogado_id_fkey(nombres, apellido_paterno, correo), "
+                "consulta:consultas(rama)"
+            )
+            .eq("id", pago[0]["cita_id"])
+            .execute()
+            .data[0]
+        )
+        cuando = _cuando(cita["horario"]["inicio"])
+        modalidad = str(cita.get("modalidad") or "videollamada").replace("_", " ")
+        rama = (cita.get("consulta") or {}).get("rama") or "tu caso"
+        cliente, abogado = cita.get("cliente") or {}, cita.get("abogado") or {}
+
+        if cliente.get("correo"):
+            html = plantilla(
+                "Tu cita está confirmada",
+                [
+                    f"Hola {cliente.get('nombres') or ''},".replace(" ,", ","),
+                    "Recibimos tu pago y tu cita con Domina Leguis quedó confirmada.",
+                    f"Cuándo: {cuando} (hora de Lima).",
+                    f"Con: {_nombre(abogado) or 'tu abogada'}, rama {rama}. Modalidad: {modalidad}.",
+                    "Ten a mano los documentos de tu caso. Si no puedes asistir, avísanos por el chat.",
+                ],
+                ("Ver mis citas", f"{settings.frontend_url}/citas"),
+            )
+            enviar_correo(cliente["correo"], "Tu cita está confirmada | Domina Leguis", html, cliente.get("nombres") or "")
+
+        if abogado.get("correo") and not cita.get("notificado_abogado_en"):
+            html = plantilla(
+                "Tienes una cita nueva",
+                [
+                    f"Hola {abogado.get('nombres') or ''},".replace(" ,", ","),
+                    f"{_nombre(cliente) or 'Un cliente'} pagó una cita de la rama {rama}.",
+                    f"Cuándo: {cuando} (hora de Lima). Modalidad: {modalidad}.",
+                    "El caso ya está en tu portal, con la conversación del cliente.",
+                ],
+                ("Abrir el portal", f"{settings.frontend_url}/portal"),
+            )
+            if enviar_correo(abogado["correo"], "Tienes una cita nueva | Domina Leguis", html, abogado.get("nombres") or ""):
+                supabase.table("citas").update({"notificado_abogado_en": datetime.now(LIMA).isoformat()}).eq(
+                    "id", cita["id"]
+                ).execute()
+    except Exception as e:
+        print(f"Aviso de cita falló: {e!r}")
+
+
 @router.post("/webhook")
-async def webhook(request: Request):
+async def webhook(request: Request, tareas: BackgroundTasks):
     """Mercado Pago llama aquí cuando cambia el estado de un pago."""
     params = request.query_params
     try:
@@ -97,6 +172,8 @@ async def webhook(request: Request):
     if pago_mp["status"] == "approved":
         estado = supabase.rpc("confirmar_pago", {"p_pago": pago_id, "p_evento": str(pago_mp_id)}).execute().data
         print(f"Pago {pago_id}: {estado}")
+        if estado == "confirmado":
+            tareas.add_task(avisar_cita_confirmada, pago_id)
     elif pago_mp["status"] in ("rejected", "cancelled"):
         supabase.table("pagos").update({"estado": "fallido"}).eq("id", pago_id).eq("estado", "pendiente").execute()
 
