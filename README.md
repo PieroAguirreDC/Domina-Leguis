@@ -253,5 +253,5 @@ Para recibir el webhook de Mercado Pago en local hace falta exponer el backend c
 
 <p align="center">
   Proyecto del curso <b>Automatización Inteligente de Procesos</b>, Escuela de Ingeniería de Sistemas e Inteligencia Artificial, Universidad Privada Antenor Orrego, 2026.<br>
-  Hecho por <a href="https://github.com/PieroAguirreDC">Piero Aguirre</a> y equipo.
+  Hecho por <a href="https://github.com/PieroAguirreDC">Piero Aguirre</a>, con la asesoría legal de <a href="https://www.linkedin.com/in/damaris-navarro-673843347/">Damaris Navarro</a>, estudiante de Derecho.
 </p>
